@@ -1,7 +1,10 @@
 
-
 import React, { useEffect, useState, useRef } from "react";
-import ReactFlow, { Background, Controls, ReactFlowProvider } from "reactflow";
+import ReactFlow, {
+  Background,
+  Controls,
+  ReactFlowProvider,
+} from "reactflow";
 import { toPng } from "html-to-image";
 import { jsonToFlow, layoutElements } from "../utils/jsonToFlow";
 import "reactflow/dist/style.css";
@@ -15,7 +18,7 @@ export default function JsonTree({ jsonData, searchQuery }) {
       let { nodes, edges } = jsonToFlow(jsonData);
       ({ nodes, edges } = layoutElements(nodes, edges));
 
-      // Highlight search
+
       if (searchQuery) {
         const cleanedQuery = searchQuery.trim().toLowerCase();
         nodes = nodes.map((n) => {
@@ -25,9 +28,8 @@ export default function JsonTree({ jsonData, searchQuery }) {
             ...n,
             style: {
               ...n.style,
-              background: isMatch ? "red" : n.style.background,
-              color: "white",
-              border: isMatch ? "2px solid black" : "none",
+              background: isMatch ? "#ef4444" : n.style.background,
+              border: isMatch ? "2px solid #000" : "none",
               transition: "all 0.3s ease",
             },
           };
@@ -38,23 +40,28 @@ export default function JsonTree({ jsonData, searchQuery }) {
     }
   }, [jsonData, searchQuery]);
 
-  
-  const handleDownload = () => {
-    const viewport = flowWrapper.current?.querySelector(".react-flow__viewport");
-    if (!viewport) return;
+  const handleDownload = async () => {
+    const flow = flowWrapper.current?.querySelector(".react-flow__renderer");
+    if (!flow) return;
 
-    toPng(viewport, {
-      backgroundColor: "#ffffff",
-      cacheBust: true,
-      pixelRatio: 2, 
-    })
-      .then((dataUrl) => {
-        const link = document.createElement("a");
-        link.download = "json_tree.png";
-        link.href = dataUrl;
-        link.click();
-      })
-      .catch((err) => console.error("Download error:", err));
+    try {
+      const dataUrl = await toPng(flow, {
+        backgroundColor: "#ffffff",
+        pixelRatio: 2,
+        cacheBust: true,
+        style: {
+          transform: "scale(1)",
+          transformOrigin: "top left",
+        },
+      });
+
+      const link = document.createElement("a");
+      link.download = "json_tree.png";
+      link.href = dataUrl;
+      link.click();
+    } catch (error) {
+      console.error("Download failed:", error);
+    }
   };
 
   if (!jsonData)
@@ -76,11 +83,17 @@ export default function JsonTree({ jsonData, searchQuery }) {
             edges={elements.edges}
             fitView
             nodesDraggable={false}
+            edgesUpdatable={false}
+            elementsSelectable={false}
             zoomOnScroll
             zoomOnPinch
+            defaultEdgeOptions={{
+              animated: false,
+              style: { stroke: "#475569", strokeWidth: 2 },
+            }}
           >
-            <Controls />
             <Background />
+            <Controls />
           </ReactFlow>
         </div>
 
@@ -89,12 +102,14 @@ export default function JsonTree({ jsonData, searchQuery }) {
             onClick={handleDownload}
             className="bg-green-600 hover:bg-green-700 text-white text-sm px-5 py-2 rounded-lg shadow-md transition-all"
           >
-             Download JSON Tree
+            Download JSON Tree
           </button>
         </div>
       </div>
     </ReactFlowProvider>
   );
 }
+
+
 
 
